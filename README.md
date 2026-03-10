@@ -65,7 +65,7 @@
 ## 安装
 
 ```bash
-cd /Users/zhuzhaoyang/dev/xhs-cli
+cd xhs-cli
 npm install
 npm run build
 ```
@@ -104,12 +104,12 @@ xhs-cli/
 
 仓库内已经带了 OpenClaw skill 源文件：
 
-[skills/openclaw/xhs-cli/SKILL.md](/Users/zhuzhaoyang/dev/xhs-cli/skills/openclaw/xhs-cli/SKILL.md)
+`skills/openclaw/xhs-cli/SKILL.md`
 
 安装到 `~/.openclaw/skills`：
 
 ```bash
-cd /Users/zhuzhaoyang/dev/xhs-cli
+cd xhs-cli
 bash scripts/install-openclaw-skill.sh
 ```
 
