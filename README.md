@@ -1,6 +1,6 @@
 # xhs-cli
 
-基于 `Spider_XHS` 的能力范围，以及你本地 `xhs-mcp-server` 的 Web 注入方案，整理出的 macOS 小红书命令行工具。
+一个面向 macOS 与 Linux 的小红书命令行工具。
 
 目标不是做 GUI，而是提供稳定的 CLI 命令，后续方便交给 `openclaw` 直接调度。
 
@@ -55,12 +55,13 @@
 
 ## 环境要求
 
-- macOS
+- macOS 或 Linux
 - Node.js 22+
-- 已安装 Chromium 内核浏览器
-  - 默认优先查找 `/Applications/Google Chrome.app`
-  - 也支持 `--browser-path`
-  - 也支持环境变量 `XHS_CLI_BROWSER_PATH`
+- Chromium 内核浏览器
+  - 可以使用系统已安装的 Chrome / Chromium / Edge / Brave
+  - 也可以让 `xhs-cli` 通过 Playwright 自动安装 Chromium
+  - 仍支持 `--browser-path`
+  - 仍支持环境变量 `XHS_CLI_BROWSER_PATH`
 
 ## 安装
 
@@ -69,6 +70,26 @@ cd xhs-cli
 npm install
 npm run build
 ```
+
+推荐在新机器上直接执行一键初始化：
+
+```bash
+cd xhs-cli
+npm run setup
+```
+
+Linux 下如果缺少系统依赖，优先这样执行：
+
+```bash
+cd xhs-cli
+node dist/index.js setup --with-deps
+```
+
+它会做三件事：
+
+- 安装 npm 依赖
+- 尝试安装 Playwright Chromium
+- 构建 CLI
 
 开发模式：
 
@@ -113,6 +134,20 @@ cd xhs-cli
 bash scripts/install-openclaw-skill.sh
 ```
 
+## 环境自检
+
+检查浏览器、平台、会话状态：
+
+```bash
+node dist/index.js doctor
+```
+
+或：
+
+```bash
+npm run doctor
+```
+
 ## 首次登录
 
 ```bash
@@ -125,7 +160,8 @@ node dist/index.js session login
 - 你手动完成扫码/验证码/登录
 - 检测到真实非游客登录态后会自动保存 session
 - 默认 session 目录：
-  - `~/Library/Application Support/xhs-cli`
+  - macOS: `~/Library/Application Support/xhs-cli`
+  - Linux: `~/.local/share/xhs-cli` 或 `$XDG_DATA_HOME/xhs-cli`
 
 补充说明：
 
@@ -293,15 +329,9 @@ node dist/index.js raw get --scope creator --path '/web_api/sns/v5/creator/note/
 
 ## 当前边界
 
-以下能力还没有在公开代码基础上做成高层命令：
+以下能力还没有做成高层命令：
 
 - 创作者图文/视频上传
 - 创作者正式发布笔记
 
-原因很直接：
-
-- `Spider_XHS` README 写了支持上传
-- 但公开仓库没有给出完整可复用的上传/发布实现
-- 目前能确认的 creator 公开能力只有“查询已发布”
-
-所以这里保留了 `raw creator` 作为兜底入口，后续如果你要，我可以继续沿 `burdock/v2/note/post` / `web_api/sns/v2/note` 这条线把发布链路补上。
+当前保留 `raw creator` 作为兜底入口，后续如果需要，可以继续补齐 `burdock/v2/note/post` / `web_api/sns/v2/note` 这一类发布链路。

@@ -9,8 +9,9 @@ import {
   sendSmsCode
 } from "./browser";
 import { XhsApiClient } from "./api";
+import { ensureBrowserPath, getRuntimeDoctorReport } from "./runtime";
 import { XhsService } from "./service";
-import { clearSession, getAppPaths, loadSession } from "./state";
+import { clearSession, getAppPaths, initAppHome, loadSession } from "./state";
 import { runCommand } from "./output";
 
 function buildService() {
@@ -27,6 +28,54 @@ export function createCli(): Command {
     .name("xhs-cli")
     .description("可被 OpenClaw 调度的小红书 CLI，默认输出结构化 JSON")
     .version("0.1.0");
+
+  addOutputOption(
+    program
+      .command("setup")
+      .description("自动安装 Chromium 运行时并初始化本地目录")
+      .option("--browser-path <path>", "手动指定浏览器可执行文件")
+      .option("--with-deps", "Linux 下尝试通过 Playwright 安装系统依赖")
+  ).action(async (options) =>
+    runCommand(
+      async () => {
+        const appPaths = initAppHome();
+        const browser = await ensureBrowserPath({
+          explicit: options.browserPath,
+          autoInstall: true,
+          withDeps: Boolean(options.withDeps)
+        });
+        return {
+          app_home: appPaths.homeDir,
+          profile_dir: appPaths.profileDir,
+          browser_path: browser.browserPath,
+          browser_source: browser.source
+        };
+      },
+      options.outputFile
+    )
+  );
+
+  addOutputOption(
+    program.command("doctor").description("检查运行环境与会话状态")
+  ).action(async (options) =>
+    runCommand(
+      async () => {
+        const sessionState = loadSession();
+        const auth = await inspectSessionAuth(sessionState);
+        return {
+          runtime: getRuntimeDoctorReport(),
+          session: {
+            has_session: Boolean(sessionState),
+            saved_at: sessionState?.savedAt ?? null,
+            browser_path: sessionState?.browserPath ?? null,
+            authenticated: auth.authenticated,
+            auth_state: auth.authState
+          }
+        };
+      },
+      options.outputFile
+    )
+  );
 
   const session = program.command("session").description("登录与会话管理");
 

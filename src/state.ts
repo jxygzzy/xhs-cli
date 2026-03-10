@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { QrLoginState, SessionCookie, SessionState } from "./types";
+import { getDefaultHomeDir } from "./runtime";
 import { ensureDir, readJsonFile, writeJsonFile } from "./utils";
 
 export interface AppPaths {
@@ -13,9 +13,7 @@ export interface AppPaths {
 }
 
 export function getAppPaths(): AppPaths {
-  const homeDir =
-    process.env.XHS_CLI_HOME ??
-    path.join(os.homedir(), "Library", "Application Support", "xhs-cli");
+  const homeDir = process.env.XHS_CLI_HOME ?? getDefaultHomeDir();
   return {
     homeDir,
     profileDir: path.join(homeDir, "profile"),

@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import { chromium } from "playwright";
 import QRCode from "qrcode";
 import { SessionCookie, SessionState } from "./types";
+import { ensureBrowserPath } from "./runtime";
 import {
   clearQrLoginState,
   getAppPaths,
@@ -14,31 +15,6 @@ import {
   saveSession
 } from "./state";
 import { sleep } from "./utils";
-
-const MAC_BROWSER_CANDIDATES = [
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
-  "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
-];
-
-export function resolveBrowserPath(browserPath?: string): string {
-  const session = loadSession();
-  const candidates = [
-    browserPath,
-    session?.browserPath,
-    process.env.XHS_CLI_BROWSER_PATH,
-    ...MAC_BROWSER_CANDIDATES
-  ].filter(Boolean) as string[];
-  const existing = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!existing) {
-    throw new Error(
-      "未找到可用的 Chromium 浏览器，请通过 --browser-path 或 XHS_CLI_BROWSER_PATH 指定"
-    );
-  }
-  return existing;
-}
 
 const EXTENSION_DIR = path.resolve(__dirname, "../assets/xhs-extension");
 
@@ -60,7 +36,13 @@ async function persistCookies(
 
 export async function launchXhsContext(browserPath?: string) {
   const paths = initAppHome();
-  const executablePath = resolveBrowserPath(browserPath);
+  const session = loadSession();
+  const { browserPath: executablePath } = await ensureBrowserPath({
+    explicit: browserPath,
+    stored: session?.browserPath,
+    autoInstall: true,
+    withDeps: false
+  });
   const context = await chromium.launchPersistentContext(paths.profileDir, {
     executablePath,
     headless: false,
@@ -75,7 +57,13 @@ export async function launchXhsContext(browserPath?: string) {
 }
 
 export async function launchTemporaryHeadlessXhsContext(browserPath?: string) {
-  const executablePath = resolveBrowserPath(browserPath);
+  const session = loadSession();
+  const { browserPath: executablePath } = await ensureBrowserPath({
+    explicit: browserPath,
+    stored: session?.browserPath,
+    autoInstall: true,
+    withDeps: false
+  });
   const tempProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), "xhs-cli-qr-"));
   const context = await chromium.launchPersistentContext(tempProfileDir, {
     executablePath,

@@ -1,20 +1,20 @@
 ---
 name: xhs-cli
-description: 使用本机的 xhs-cli 小红书命令行工具，在 macOS 上执行无头二维码登录、会话管理、搜索笔记/用户、获取笔记详情/评论、下载素材、互动操作、通知查询和创作者已发布列表。当用户提到小红书、xhs、xiaohongshu、笔记抓取、无头二维码登录、OpenClaw 调 xhs-cli、搜索笔记/用户、获取评论、下载图文视频、creator published、raw 接口时使用。
+description: 使用本机的 xhs-cli 小红书命令行工具，在 macOS 或 Linux 上执行无头二维码登录、会话管理、搜索笔记/用户、获取笔记详情/评论、下载素材、互动操作、通知查询和创作者已发布列表。当用户提到小红书、xhs、xiaohongshu、笔记抓取、无头二维码登录、OpenClaw 调 xhs-cli、搜索笔记/用户、获取评论、下载图文视频、creator published、raw 接口时使用。
 metadata:
   openclaw:
     emoji: "📕"
     requires:
       bins: ["node"]
-      os: ["darwin"]
+      os: ["darwin", "linux"]
 ---
 
 # xhs-cli
 
 优先使用本机项目：
 
-- CLI 根目录：`/Users/zhuzhaoyang/dev/xhs-cli`
-- 入口：`/Users/zhuzhaoyang/dev/xhs-cli/dist/index.js`
+- CLI 根目录：`/path/to/xhs-cli`
+- 入口：`/path/to/xhs-cli/dist/index.js`
 
 只在用户明确要操作小红书，或当前任务明显需要小红书登录/抓取/互动时使用。
 
@@ -24,7 +24,7 @@ metadata:
 - 对于小红书任务，优先且默认只使用 `xhs-cli`。
 - 不要自动改用 OpenClaw 自带浏览器、网页抓取工具或远程调试浏览器会话。
 - 除非用户明确要求“打开浏览器页面人工操作”，否则禁止用浏览器工具替代 `xhs-cli`。
-- 先检查会话：`node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session status`
+- 先检查会话：`node /path/to/xhs-cli/dist/index.js session status`
 - 如果 `authenticated == true`，不要再触发任何登录命令。
 - 如果未登录：
   - 优先无头二维码：`session qr-create`
@@ -36,12 +36,33 @@ metadata:
 - 只有高层命令没覆盖的接口，才使用 `raw get` 或 `raw post`。
 - 如果某条 `xhs-cli` 命令失败，不要自动退回浏览器抓取；先把 CLI 的错误原样返回或让用户决定下一步。
 
+## 首次安装
+
+在新机器上，优先执行：
+
+```bash
+cd /path/to/xhs-cli
+npm run setup
+```
+
+Linux 下如果系统依赖不完整，优先执行：
+
+```bash
+node /path/to/xhs-cli/dist/index.js setup --with-deps
+```
+
+如果只是想检查环境：
+
+```bash
+node /path/to/xhs-cli/dist/index.js doctor
+```
+
 ## 无头二维码登录
 
 生成二维码 PNG：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session qr-create
+node /path/to/xhs-cli/dist/index.js session qr-create
 ```
 
 返回字段重点看：
@@ -55,13 +76,13 @@ node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session qr-create
 查询二维码状态：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session qr-status --qr-id <qr_id> --code <code>
+node /path/to/xhs-cli/dist/index.js session qr-status --qr-id <qr_id> --code <code>
 ```
 
 如果用户刚刚扫码，优先带等待参数，这样 CLI 会尝试把正式登录态落到本地会话：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session qr-status --qr-id <qr_id> --code <code> --wait-seconds 30
+node /path/to/xhs-cli/dist/index.js session qr-status --qr-id <qr_id> --code <code> --wait-seconds 30
 ```
 
 状态判断：
@@ -77,19 +98,19 @@ node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session qr-status --qr-id <qr_
 区号列表：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session sms-zones
+node /path/to/xhs-cli/dist/index.js session sms-zones
 ```
 
 尝试发短信验证码：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session sms-send --phone <手机号> --zone 86
+node /path/to/xhs-cli/dist/index.js session sms-send --phone <手机号> --zone 86
 ```
 
 尝试短信验证码登录：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session sms-login --phone <手机号> --code <验证码> --zone 86
+node /path/to/xhs-cli/dist/index.js session sms-login --phone <手机号> --code <验证码> --zone 86
 ```
 
 注意：
@@ -104,49 +125,49 @@ node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session sms-login --phone <手
 当前账号：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js me
+node /path/to/xhs-cli/dist/index.js me
 ```
 
 搜索笔记：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js search notes --keyword "<关键词>" --count 10
+node /path/to/xhs-cli/dist/index.js search notes --keyword "<关键词>" --count 10
 ```
 
 搜索用户：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js search users --keyword "<关键词>" --count 10
+node /path/to/xhs-cli/dist/index.js search users --keyword "<关键词>" --count 10
 ```
 
 获取笔记详情：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note get --url "<完整笔记链接>"
+node /path/to/xhs-cli/dist/index.js note get --url "<完整笔记链接>"
 ```
 
 获取笔记评论：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note comments --url "<完整笔记链接>" --count 50
+node /path/to/xhs-cli/dist/index.js note comments --url "<完整笔记链接>" --count 50
 ```
 
 下载笔记素材：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note download --url "<完整笔记链接>"
+node /path/to/xhs-cli/dist/index.js note download --url "<完整笔记链接>"
 ```
 
 获取用户已发布笔记：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js user posts --url "<完整用户链接>" --count 20
+node /path/to/xhs-cli/dist/index.js user posts --url "<完整用户链接>" --count 20
 ```
 
 获取创作者后台已发布：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js creator published
+node /path/to/xhs-cli/dist/index.js creator published
 ```
 
 ## 互动命令
@@ -154,28 +175,28 @@ node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js creator published
 点赞/取消点赞：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note like --note-id <note_id>
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note like --note-id <note_id> --off
+node /path/to/xhs-cli/dist/index.js note like --note-id <note_id>
+node /path/to/xhs-cli/dist/index.js note like --note-id <note_id> --off
 ```
 
 收藏/取消收藏：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note collect --note-id <note_id>
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note collect --note-id <note_id> --off
+node /path/to/xhs-cli/dist/index.js note collect --note-id <note_id>
+node /path/to/xhs-cli/dist/index.js note collect --note-id <note_id> --off
 ```
 
 发表评论：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js note comment --note-id <note_id> --content "<评论>"
+node /path/to/xhs-cli/dist/index.js note comment --note-id <note_id> --content "<评论>"
 ```
 
 关注/取消关注：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js user follow --user-id <user_id>
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js user follow --user-id <user_id> --off
+node /path/to/xhs-cli/dist/index.js user follow --user-id <user_id>
+node /path/to/xhs-cli/dist/index.js user follow --user-id <user_id> --off
 ```
 
 ## Raw 模式
@@ -183,20 +204,20 @@ node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js user follow --user-id <user_id
 GET：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js raw get --scope web --path '<path>'
+node /path/to/xhs-cli/dist/index.js raw get --scope web --path '<path>'
 ```
 
 POST：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js raw post --scope web --path '<path>' --json '<json>'
+node /path/to/xhs-cli/dist/index.js raw post --scope web --path '<path>' --json '<json>'
 ```
 
 Creator：
 
 ```bash
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js raw get --scope creator --path '<path>'
-node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js raw post --scope creator --path '<path>' --json '<json>'
+node /path/to/xhs-cli/dist/index.js raw get --scope creator --path '<path>'
+node /path/to/xhs-cli/dist/index.js raw post --scope creator --path '<path>' --json '<json>'
 ```
 
 ## 边界
