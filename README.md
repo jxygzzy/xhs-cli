@@ -42,8 +42,9 @@
 ## 设计说明
 
 - Web API:
-  - 通过 Chromium 持久化 profile + 注入扩展调用站内 `AicuXHSApi`
-  - 这样更接近参考项目的真实运行方式
+  - 通过无头 Chromium 加载小红书页面
+  - 再调用站内 webpack 内部请求客户端 `dJ.get/post`
+  - 这样可以避免大多数 Web 命令拉起有头浏览器
 - Creator API:
   - 直接使用本地签名脚本发起请求
 - 输出:
@@ -122,9 +123,17 @@ node dist/index.js session login
 
 - 会打开真实浏览器窗口
 - 你手动完成扫码/验证码/登录
-- 检测到 `a1` cookie 后会自动保存 session
+- 检测到真实非游客登录态后会自动保存 session
 - 默认 session 目录：
   - `~/Library/Application Support/xhs-cli`
+
+补充说明：
+
+- 现在大部分 Web 抓取命令已经走无头链路
+- 正常情况下，OpenClaw 调这些命令时不应再弹出有头浏览器
+- 仍然可能打开有头浏览器的场景主要是：
+  - `session login`
+  - 你明确要求人工可视化操作
 
 如果你不想打开真实窗口，也可以直接无头生成二维码：
 

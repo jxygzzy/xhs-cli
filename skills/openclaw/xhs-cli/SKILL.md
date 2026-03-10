@@ -21,13 +21,20 @@ metadata:
 ## 基本规则
 
 - 默认输出是 JSON，优先直接解析 stdout。
+- 对于小红书任务，优先且默认只使用 `xhs-cli`。
+- 不要自动改用 OpenClaw 自带浏览器、网页抓取工具或远程调试浏览器会话。
+- 除非用户明确要求“打开浏览器页面人工操作”，否则禁止用浏览器工具替代 `xhs-cli`。
 - 先检查会话：`node /Users/zhuzhaoyang/dev/xhs-cli/dist/index.js session status`
+- 如果 `authenticated == true`，不要再触发任何登录命令。
 - 如果未登录：
   - 优先无头二维码：`session qr-create`
+  - 然后用 `session qr-status --wait-seconds 30`
   - 手机号链路可用：`sms-zones`、`sms-send`、`sms-login`
-  - 用户要手动真实浏览器登录时，再用 `session login`
+  - `session login` 只允许在用户明确要求“打开真实浏览器登录”时调用，平时禁止自动调用。
+- Web 侧高层命令现在优先走无头链路，正常情况下不应弹出有头浏览器。
 - Web 侧高层命令已经封装好了，优先用高层命令，不要先走 `raw`。
 - 只有高层命令没覆盖的接口，才使用 `raw get` 或 `raw post`。
+- 如果某条 `xhs-cli` 命令失败，不要自动退回浏览器抓取；先把 CLI 的错误原样返回或让用户决定下一步。
 
 ## 无头二维码登录
 

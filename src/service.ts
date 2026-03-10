@@ -15,6 +15,14 @@ function dataOf<T = AnyRecord>(payload: any): T {
   return (payload?.data ?? payload) as T;
 }
 
+function summarizePayload(payload: unknown): string {
+  try {
+    return JSON.stringify(payload).slice(0, 500);
+  } catch {
+    return String(payload);
+  }
+}
+
 function normalizeNoteItem(item: AnyRecord): AnyRecord {
   return {
     note_id: item.id ?? item.noteId,
@@ -405,11 +413,21 @@ export class XhsService {
           `&xsec_token=${encodeURIComponent(input.xsecToken)}` +
           `&xsec_source=${encodeURIComponent(input.xsecSource)}`
       });
-      const data = dataOf<{ notes: AnyRecord[]; has_more: boolean; cursor: string }>(
-        payload
-      );
-      notes.push(...(data.notes ?? []));
-      if (!data.has_more || (data.notes ?? []).length === 0) {
+      const data = dataOf<{
+        notes?: AnyRecord[];
+        has_more?: boolean;
+        hasMore?: boolean;
+        cursor?: string | number;
+      } | null>(payload);
+      if (!data || typeof data !== "object") {
+        throw new Error(
+          `用户笔记接口返回异常结构: ${summarizePayload(payload)}`
+        );
+      }
+      const pageNotes = Array.isArray(data.notes) ? data.notes : [];
+      notes.push(...pageNotes);
+      const hasMore = data.has_more ?? data.hasMore ?? false;
+      if (!hasMore || pageNotes.length === 0) {
         break;
       }
       cursor = String(data.cursor ?? "");

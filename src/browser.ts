@@ -163,21 +163,49 @@ export async function invokeWebApi(options: {
   body?: unknown;
   browserPath?: string;
 }) {
-  const { context, executablePath } = await launchXhsContext(options.browserPath);
+  const session = loadSession();
+  if (!session || session.cookies.length === 0) {
+    throw new Error("未找到可用会话，请先执行 xhs-cli session login 或二维码登录");
+  }
+  const { context, executablePath, tempProfileDir } =
+    await launchTemporaryHeadlessXhsContext(options.browserPath);
   try {
-    const page = await ensureApiPage(context);
+    await context.addCookies(session.cookies);
+    const page = context.pages()[0] ?? (await context.newPage());
+    await applyHeadlessStealth(page);
+    await page.goto("https://www.xiaohongshu.com", {
+      waitUntil: "domcontentloaded",
+      timeout: 30_000
+    });
+    await page.waitForTimeout(4_000);
     const result = await page.evaluate(
       async (payload) => {
-        const api = (window as typeof window & {
-          AicuXHSApi: {
-            get: (url: string) => Promise<unknown>;
-            post: (url: string, body: unknown) => Promise<unknown>;
-          };
-        }).AicuXHSApi;
+        (
+          window as typeof window & {
+            webpackChunkxhs_pc_web: unknown[];
+            __xhs_require__?: (id: number) => any;
+          }
+        ).webpackChunkxhs_pc_web.push([
+          [Symbol("xhs-cli")],
+          {},
+          function(require: (id: number) => any) {
+            (window as typeof window & { __xhs_require__?: (id: number) => any }).__xhs_require__ =
+              require;
+          }
+        ]);
+        const requireFn = (
+          window as typeof window & { __xhs_require__: (id: number) => any }
+        ).__xhs_require__;
+        const client = requireFn(64732).dJ;
+        const [cleanPath, queryString] = payload.path.split("?");
         if (payload.method === "POST") {
-          return api.post(payload.path, payload.body ?? {});
+          return client.post(cleanPath, payload.body ?? {});
         }
-        return api.get(payload.path);
+        const params = Object.fromEntries(new URLSearchParams(queryString ?? ""));
+        if (Object.keys(params).length > 0) {
+          return client.get(cleanPath, { params });
+        }
+        return client.get(cleanPath);
       },
       {
         method: options.method,
@@ -185,10 +213,19 @@ export async function invokeWebApi(options: {
         body: options.body
       }
     );
-    await persistCookies(context, executablePath);
+    const cookies = (await context.cookies([
+      "https://www.xiaohongshu.com",
+      "https://creator.xiaohongshu.com"
+    ])) as SessionCookie[];
+    saveSession({
+      savedAt: new Date().toISOString(),
+      browserPath: executablePath,
+      cookies
+    });
     return result;
   } finally {
     await context.close().catch(() => undefined);
+    fs.rmSync(tempProfileDir, { recursive: true, force: true });
   }
 }
 
